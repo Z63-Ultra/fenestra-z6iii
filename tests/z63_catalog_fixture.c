@@ -2,6 +2,7 @@
 #include "catalog.h"
 #include "module_stage.h"
 #include "port.h"
+#include "fenestra_z63_module.h"
 #include "sdk.h"
 #include "photo_color.h"
 #include "video_controls.h"
@@ -15,6 +16,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+/* The catalog fixture has no native resident packages. */
+FxResult fx_resident_start(FxResident **out, const FxPlatform *platform, const FxDiscoveredModule *entry,
+                           uint32_t owner, uint32_t generation, const FxModuleDirectory *io, FxResidentHost host) {
+    (void)out; (void)platform; (void)entry; (void)owner; (void)generation; (void)io; (void)host;
+    return FX_STATE;
+}
 
 FxResult fx_z63_record_resource(uint32_t op, FxPlatformOwner *owner, uint64_t token, uint64_t *cookie,
                                 const FxServiceRequest *q, FxServiceReply *a) {
@@ -90,6 +97,20 @@ void fx_z63_video_native_monitor(uint32_t active) {
 
 int fx_card_port_boot_aborted(void) { return aborted; }
 int fx_card_port_card_mounted(void) { return mounted; }
+/* sdk.c's native-module services live in module_api.c and the journal; this
+ * fixture checks only the ordinary bindings. */
+int32_t fx_z63_journal_native_open(const char *path, uint32_t flags, uint32_t attributes) {
+    (void)path; (void)flags; (void)attributes; return -1;
+}
+uint32_t fx_z63_journal_native_remove(const char *path) { (void)path; return 0u; }
+uint32_t fx_z63_pixel_card_rename(const char *from, const char *to) { (void)from; (void)to; return 0u; }
+int64_t fx_z63_code_patch(uint64_t owner, uint64_t address, const uint32_t *words, uint64_t count,
+                          const uint32_t *expected, uint64_t flags) {
+    (void)owner; (void)address; (void)words; (void)count; (void)expected; (void)flags; return FX_CAPABILITY;
+}
+int64_t fx_z63_code_release(uint64_t owner) { (void)owner; return FX_OK; }
+int64_t fx_z63_module_rows(uint64_t owner, FxZ63ModuleRows *rows) { (void)owner; (void)rows; return FX_CAPABILITY; }
+uint64_t fx_z63_ui_ready(void) { return 0u; }
 FxZ63PortState *fx_z63_port_state(void) { return &port_state; }
 int fx_z63_port_admits_modules(void) { return mounted && !aborted; }
 int fx_z63_raw_preimage(int write) { return !bad_read_preimage && (!write || !bad_write_preimage); }
